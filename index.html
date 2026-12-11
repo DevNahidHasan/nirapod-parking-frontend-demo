@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nirapod Parking — Safe Residential Parking Sharing in Dhaka</title>
+  <meta name="description" content="Nirapod Parking connects Vehicle Owners in Dhaka with verified Parking Spot Owners in residential apartment garages." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M32 12L14 19v13c0 11.4 7.7 21.9 18 25 10.3-3.1 18-13.6 18-25V19L32 12z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/%3E%3Ctext x='32' y='39' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='20' fill='%23ffffff'%3EP%3C/text%3E%3C/svg%3E" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0F172A'
+          },
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet & MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./css/styles.css?v=4" />
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Sticky Top Navbar -->
+  <header class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md no-print">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <a href="#top" data-nav-action="explore-home" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 group-hover:bg-emerald-500 flex items-center justify-center shadow-inner transition shrink-0">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9.5 14.5v-5h3a2 2 0 0 1 0 4h-3" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Nirapod Parking</div>
+          <p class="text-[11px] text-emerald-400/90 font-medium leading-tight mt-0.5">Residential Parking Sharing</p>
+        </div>
+      </a>
+
+      <!-- Role-Specific Navigation Links -->
+      <div class="order-3 lg:order-2 w-full lg:w-auto flex items-center justify-center overflow-x-auto">
+        <!-- 0. Public Guest Links (Homepage & Guest Map Browse) -->
+        <nav id="nav-links-public" aria-label="Public Navigation" class="flex items-center gap-1 sm:gap-1.5 bg-slate-800/75 p-1 rounded-xl border border-slate-700/80 whitespace-nowrap">
+          <button type="button" data-nav-action="go-home" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+            <span>Home</span>
+          </button>
+          <button type="button" data-nav-action="guest-explore" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Explore Parking</span>
+          </button>
+          <button type="button" data-landing-anchor="#landing-how" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <span>How It Works</span>
+          </button>
+          <button type="button" data-open-auth="signup" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 hover:text-white hover:bg-emerald-700/60 transition cursor-pointer">
+            <span>List Your Parking Spot</span>
+          </button>
+        </nav>
+
+        <!-- 1. Vehicle Owner Links -->
+        <nav id="nav-links-vehicle" aria-label="Vehicle Owner Navigation" class="hidden items-center gap-1 sm:gap-1.5 bg-slate-800/75 p-1 rounded-xl border border-slate-700/80 whitespace-nowrap">
+          <button type="button" data-nav-action="explore-home" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="map" class="w-3.5 h-3.5"></i>
+            <span>Find Parking</span>
+          </button>
+          <button type="button" id="btn-my-bookings" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>My Bookings</span>
+            <span id="nav-bookings-count" class="hidden px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-600 text-white font-extrabold">0</span>
+          </button>
+          <button type="button" data-nav-action="become-host" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 hover:text-white hover:bg-emerald-700/60 transition cursor-pointer">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i>
+            <span id="nav-become-host-label">List Your Parking Spot</span>
+          </button>
+        </nav>
+
+        <!-- 2. Parking Spot Owner Links -->
+        <nav id="nav-links-host" aria-label="Parking Spot Owner Navigation" class="hidden items-center gap-1 sm:gap-1.5 bg-slate-800/75 p-1 rounded-xl border border-slate-700/80 whitespace-nowrap">
+          <button type="button" data-nav-action="host-dashboard" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" data-nav-action="switch-driver" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-300 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <i data-lucide="car" class="w-3.5 h-3.5"></i>
+            <span>Find Parking</span>
+          </button>
+        </nav>
+
+        <!-- 3. Admin Portal Links -->
+        <nav id="nav-links-admin" aria-label="Admin Navigation" class="hidden items-center gap-1 sm:gap-1.5 bg-slate-800/75 p-1 rounded-xl border border-slate-700/80 whitespace-nowrap">
+          <button type="button" data-nav-admin-filter="PENDING" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition cursor-pointer">
+            <i data-lucide="file-clock" class="w-3.5 h-3.5"></i>
+            <span>Pending Verification</span>
+            <span id="nav-admin-pending-count" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-900 font-extrabold">2</span>
+          </button>
+          <button type="button" data-nav-admin-filter="APPROVED" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Approved Hosts</span>
+          </button>
+          <button type="button" data-nav-admin-filter="REJECTED" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span>Rejected</span>
+          </button>
+          <button type="button" data-nav-admin-filter="ALL" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-700/80 transition cursor-pointer">
+            <span>All Requests</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right Actions: Guest Auth OR Account Profile Pill -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+        <!-- Guest Controls -->
+        <div id="nav-auth-guest" class="flex items-center gap-2">
+          <button type="button" id="btn-open-login" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-100 transition cursor-pointer">
+            <i data-lucide="log-in" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Sign In</span>
+          </button>
+          <button type="button" id="btn-open-signup" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white shadow-sm transition cursor-pointer">
+            <span>Sign Up</span>
+          </button>
+        </div>
+
+        <!-- Authenticated Account Pill -->
+        <div id="nav-auth-user" class="hidden items-center gap-2">
+          <button type="button" id="btn-keycloak-open" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 transition cursor-pointer">
+            <span id="nav-user-initials" class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">TA</span>
+            <span class="text-left leading-tight hidden sm:block">
+              <span id="nav-user-name" class="block font-bold text-white text-[11px]">Tanvir Ahmed</span>
+              <span id="nav-account-role-label" class="block text-[10px] font-semibold text-emerald-400">Vehicle Owner</span>
+            </span>
+            <span id="nav-account-role-mobile" class="sm:hidden font-bold text-emerald-400 text-xs">Account</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+        </div>
+
+        <button type="button" id="btn-reset-demo" title="Refresh sample listings and reset session" class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 hover:text-white transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- VIEW 0: Public Homepage -->
+  <main id="view-landing" class="flex-1">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Trusted Residential Parking &bull; Dhaka</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
+            Find Safe Residential Parking in Dhaka — <span class="text-emerald-400">Or Earn From Your Empty Garage</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+            Stop wasting 20–45 minutes circling busy streets or worrying about roadside scratches and fines. <strong>Nirapod Parking</strong> connects <strong>Vehicle Owners</strong> (cars &amp; motorcycles) with verified <strong>Parking Spot Owners</strong> inside gated residential buildings across Dhaka.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <button type="button" data-nav-action="guest-explore" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-lg shadow-emerald-900/40 transition cursor-pointer">
+              <i data-lucide="map-pin" class="w-4 h-4"></i>
+              <span>Explore Parking Spots</span>
+            </button>
+            <button type="button" data-open-auth="signup" class="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-bold transition cursor-pointer">
+              <span>Create Free Account</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-open-auth="login" class="inline-flex items-center gap-1.5 px-3 py-3 text-emerald-300 hover:text-white text-sm font-bold transition cursor-pointer">
+              <span>Sign In</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-slate-800/90 text-xs">
+            <div>
+              <div class="text-lg font-extrabold text-white">12+</div>
+              <div class="text-slate-400">Dhaka Garage Spots</div>
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-emerald-400">3-Sec</div>
+              <div class="text-slate-400">Gate Plate Check</div>
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-white">100%</div>
+              <div class="text-slate-400">Verified Flat Owners</div>
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-emerald-400">৳3k–৳8k</div>
+              <div class="text-slate-400">Monthly Flat Income</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Right Visual Preview Card -->
+        <div class="lg:col-span-5">
+          <div class="bg-slate-800/80 border border-slate-700 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span class="text-xs font-bold text-slate-200">Instant Digital Gate Pass</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Guard Friendly</span>
+            </div>
+
+            <div class="np-bd-plate rounded-2xl py-3 px-4 text-center">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-700">Vehicle License Plate</div>
+              <div class="font-mono-plate text-xl font-extrabold text-slate-900 mt-0.5">DHAKA METRO-GA 12-3456</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+                <div class="text-slate-400 text-[11px]">Residential Garage</div>
+                <div class="font-bold text-white mt-0.5">Green Heritage, Dhanmondi</div>
+                <div class="text-emerald-400 font-semibold mt-0.5">Flat 4A &bull; Bay A3</div>
+              </div>
+              <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+                <div class="text-slate-400 text-[11px]">Building Security</div>
+                <div class="font-bold text-white mt-0.5">ID &amp; Paper Verified</div>
+                <div class="text-sky-400 font-semibold mt-0.5">CCTV &bull; 24/7 Guard</div>
+              </div>
+            </div>
+
+            <div class="bg-emerald-950/70 border border-emerald-700/50 rounded-xl p-3 text-xs text-emerald-200 leading-relaxed">
+              <strong>One Account, Two Ways to Benefit:</strong> Book safe parking wherever you commute, and rent out your own flat's empty daytime garage from the exact same account.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="landing-how" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Simple 3-Step Process</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">How Nirapod Parking Works</h2>
+        <p class="text-sm text-slate-500 mt-2">Built for everyday commuters and residential apartment communities in Dhaka.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 font-extrabold flex items-center justify-center mb-4">1</div>
+          <h3 class="text-base font-extrabold text-slate-900">Browse Spots or Sign Up</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+            Explore nearby garage spots on the map right away as a guest, or create a free account in seconds with your phone number and vehicle plate.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 font-extrabold flex items-center justify-center mb-4">2</div>
+          <h3 class="text-base font-extrabold text-slate-900">Pick Area, Vehicle &amp; Time</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+            Search by area (Dhanmondi, Banani, Mirpur, Uttara, Motijheel), choose Car or Motorcycle, and reserve hourly, full-day, overnight, or monthly slots.
+          </p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 font-extrabold flex items-center justify-center mb-4">3</div>
+          <h3 class="text-base font-extrabold text-slate-900">3-Second Gate Entry</h3>
+          <p class="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+            Show your clear <strong>Digital Parking Pass</strong> at the building gate. The <strong>Security Guard</strong> matches your license plate number visually in 3 seconds.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="landing-features" class="bg-white border-y border-slate-200 py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Built for Local Reality</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Why Drivers &amp; Flat Owners Trust Us</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <i data-lucide="smartphone" class="w-6 h-6 text-emerald-600"></i>
+            <h3 class="font-extrabold text-sm text-slate-900">Easy Phone Booking</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Find covered apartment garages right from your phone using live GPS — no gate hardware or special tags needed.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <i data-lucide="shield-check" class="w-6 h-6 text-emerald-600"></i>
+            <h3 class="font-extrabold text-sm text-slate-900">Verified Flat Owners</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Every Parking Spot Owner is verified with NID, flat ownership papers, and garage photos before listing.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <i data-lucide="layers" class="w-6 h-6 text-emerald-600"></i>
+            <h3 class="font-extrabold text-sm text-slate-900">Same-Building Choice</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">When multiple flat owners share spots in the same apartment building, tap the pin to compare every bay.</p>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <i data-lucide="bike" class="w-6 h-6 text-emerald-600"></i>
+            <h3 class="font-extrabold text-sm text-slate-900">Cars &amp; Motorcycles</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Hourly, full-day, overnight, and monthly options tailored for both cars and motorbikes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dual-Role CTA Banner -->
+    <section id="landing-host" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="bg-slate-900 text-white rounded-3xl p-7 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 border border-slate-800 shadow-xl">
+        <div class="max-w-2xl space-y-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">For Residential Flat Owners</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Have an Empty Daytime Garage at Your Flat?</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Sign up as a <strong>Vehicle Owner</strong>, then complete quick 3-step verification from your dashboard. Once approved by our <strong>Admin</strong> team, you can manage listings and earn passive monthly income right from the same account.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button type="button" data-open-auth="signup" class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold shadow-md transition cursor-pointer">
+            Get Started Free
+          </button>
+          <button type="button" data-nav-action="guest-explore" class="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-sm font-bold transition cursor-pointer">
+            Browse Map First
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2 PAGE: Vehicle Owner My Bookings Page -->
+  <main id="view-my-bookings" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">My Bookings</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">View all your residential parking reservations, open Digital Gate Passes, or cancel upcoming bookings.</p>
+      </div>
+      <button type="button" data-nav-action="explore-home" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Find More Parking</span>
+      </button>
+    </div>
+
+    <!-- 3 Live Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Active Bookings</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="ticket" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-active-bookings" class="text-3xl font-extrabold text-emerald-700 mt-2">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Confirmed passes ready at gate</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Bookings</span>
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-total-bookings" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">All reservations on your account</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Spent (৳)</span>
+          <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-total-spent" class="text-3xl font-extrabold text-slate-900 mt-2">৳0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Confirmed parking payments</p>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" data-driver-booking-filter="ALL" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">
+        All Bookings
+      </button>
+      <button type="button" data-driver-booking-filter="CONFIRMED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Confirmed
+      </button>
+      <button type="button" data-driver-booking-filter="CANCELLED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Cancelled
+      </button>
+    </div>
+
+    <!-- Bookings List -->
+    <div id="my-bookings-list" class="space-y-3"></div>
+  </main>
+
+  <!-- VIEW 1: Explore & Split-View Clustered Map (Available for Guests & Logged-In Vehicle Owners) -->
+  <main id="view-vehicle-owner" class="hidden flex-1 flex flex-col">
+    <!-- Guest Browse Notice Banner -->
+    <div id="guest-browse-banner" class="hidden bg-emerald-950 text-white px-3 sm:px-5 py-2 border-b border-emerald-800">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold text-[10px] uppercase tracking-wide">Guest View</span>
+          <span class="text-slate-200">You're browsing live parking spots across Dhaka. Sign in or create a free account when you're ready to book.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" data-open-auth="login" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold transition cursor-pointer">Sign In</button>
+          <button type="button" data-open-auth="signup" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer">Sign Up Free</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <section class="bg-white border-b border-slate-200 px-3 sm:px-5 py-2.5">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Unified Location Control Group: Area + Find Near Me -->
+          <div class="inline-flex flex-wrap items-center bg-slate-50 border border-slate-200 rounded-xl p-1 gap-1">
+            <div class="flex items-center gap-1.5 px-2">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+              <select id="filter-area" aria-label="Area" class="py-1 bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
+                <option value="ALL">All Dhaka Areas</option>
+                <option value="Dhanmondi">Dhanmondi</option>
+                <option value="Banani">Banani</option>
+                <option value="Mirpur">Mirpur</option>
+                <option value="Uttara">Uttara</option>
+                <option value="Motijheel">Motijheel</option>
+              </select>
+            </div>
+            <span class="hidden sm:block h-4 w-px bg-slate-200"></span>
+            <button type="button" id="btn-find-near-me" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 transition cursor-pointer">
+              <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+              <span>Find Near Me</span>
+            </button>
+          </div>
+
+          <!-- Vehicle Type Toggle -->
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button type="button" data-vehicle-filter="ALL" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white cursor-pointer">All</button>
+            <button type="button" data-vehicle-filter="CAR" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">🚗 Car</button>
+            <button type="button" data-vehicle-filter="BIKE" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 cursor-pointer">🏍️ Motorcycle</button>
+          </div>
+
+          <!-- Duration Mode -->
+          <div class="flex items-center gap-1.5">
+            <label for="filter-duration" class="text-xs font-bold text-slate-500 hidden sm:inline">Plan:</label>
+            <select id="filter-duration" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Hourly">Hourly Rate</option>
+              <option value="Full Day">Full Day</option>
+              <option value="Overnight">Overnight</option>
+              <option value="Monthly">Monthly</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile List / Map Toggle -->
+      <div class="mt-2.5 flex lg:hidden items-center gap-2">
+        <button type="button" id="btn-mobile-list" class="flex-1 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white cursor-pointer">List View</button>
+        <button type="button" id="btn-mobile-map" class="flex-1 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 cursor-pointer">Interactive Map</button>
+      </div>
+    </section>
+
+    <!-- Airbnb-Style Split View -->
+    <section class="max-w-[1600px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 np-split-height lg:overflow-hidden border-b border-slate-200">
+      <!-- Left Card Feed -->
+      <div id="explore-list-pane" class="lg:col-span-5 xl:col-span-5 lg:h-full lg:min-h-0 overflow-y-auto np-scroll p-3 sm:p-4 space-y-3 bg-slate-50">
+        <div class="flex items-center justify-between px-1">
+          <h2 id="explore-count-label" class="text-xs sm:text-sm font-extrabold text-slate-700">12 verified spots in Dhaka</h2>
+          <span class="text-[11px] font-medium text-slate-500">Click any card to locate on map</span>
+        </div>
+        <div id="explore-cards-list" class="space-y-3 pb-6"></div>
+      </div>
+
+      <!-- Right Leaflet Clustered Map -->
+      <div id="explore-map-pane" class="hidden lg:block lg:col-span-7 xl:col-span-7 relative np-mobile-map-height lg:h-full lg:min-h-0 p-3 sm:p-4 lg:pl-2 bg-slate-50">
+        <div id="map" class="w-full h-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- VIEW 2 PAGE: Vehicle Owner My Bookings Page -->
+  <main id="view-my-bookings" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">My Bookings</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">View all your residential parking reservations, open Digital Gate Passes, or cancel upcoming bookings.</p>
+      </div>
+      <button type="button" data-nav-action="explore-home" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Find More Parking</span>
+      </button>
+    </div>
+
+    <!-- 3 Live Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Active Bookings</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="ticket" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-active-bookings" class="text-3xl font-extrabold text-emerald-700 mt-2">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Confirmed passes ready at gate</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Bookings</span>
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-total-bookings" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">All reservations on your account</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Spent (৳)</span>
+          <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-total-spent" class="text-3xl font-extrabold text-slate-900 mt-2">৳0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Confirmed parking payments</p>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" data-driver-booking-filter="ALL" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">
+        All Bookings
+      </button>
+      <button type="button" data-driver-booking-filter="CONFIRMED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Confirmed
+      </button>
+      <button type="button" data-driver-booking-filter="CANCELLED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Cancelled
+      </button>
+    </div>
+
+    <!-- Bookings List -->
+    <div id="my-bookings-list" class="space-y-3"></div>
+  </main>
+
+  <!-- VIEW 4: Parking Spot Owner Dashboard -->
+  <main id="view-spot-owner" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 id="host-page-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">List Your Parking Spot</h1>
+          <span id="host-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            Verification Required
+          </span>
+        </div>
+        <p id="host-page-subtitle" class="text-xs sm:text-sm text-slate-500 mt-1">Verify your identity and residential flat ownership to unlock listing and earning tools.</p>
+      </div>
+    </div>
+
+    <!-- SECTION A: KYC Verification & Live Progress Tracker (Top when unverified, or via sub-tab when verified) -->
+    <section id="host-kyc-section" class="space-y-5">
+      <!-- Live 3-Step Verification Progress Tracker -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Host Verification Progress</h2>
+            <p class="text-[11px] text-slate-500">Live status tracker for your residential parking host application</p>
+          </div>
+          <span id="host-tracker-pill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">Step 1 of 3</span>
+        </div>
+        <div id="host-kyc-tracker" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Live Verification Status Update Card (Shown when PENDING, REJECTED, or APPROVED) -->
+      <div id="host-kyc-status-card" class="hidden rounded-2xl border p-5 shadow-sm"></div>
+
+      <!-- 3-Point KYC Submission Form (Hidden when PENDING or APPROVED) -->
+      <div id="host-kyc-form-wrap" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">3-Point Residential KYC Verification</h3>
+            <p class="text-xs text-slate-500">To protect building safety, our team verifies your NID, Flat Allotment/Tax Slip, and Garage Photo before you can list spots.</p>
+          </div>
+          <button type="button" id="btn-load-sample-kyc" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition cursor-pointer shrink-0">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>Use Sample Documents</span>
+          </button>
+        </div>
+
+        <form id="kyc-form" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="kyc-name" class="block text-xs font-bold text-slate-700 mb-1">Applicant Full Name</label>
+              <input id="kyc-name" type="text" required placeholder="e.g., Imran Chowdhury" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="kyc-phone" class="block text-xs font-bold text-slate-700 mb-1">Mobile Number</label>
+              <input id="kyc-phone" type="text" required placeholder="+880 1711-009988" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="kyc-address" class="block text-xs font-bold text-slate-700 mb-1">Apartment Building & Flat No.</label>
+              <input id="kyc-address" type="text" required placeholder="House 15, Road 10, Dhanmondi (Flat 3C)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="kyc-nid" class="block text-xs font-bold text-slate-700 mb-1">National ID (NID) Number</label>
+              <input id="kyc-nid" type="text" required placeholder="1992269112233" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-mono-plate text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+            <div class="border border-dashed border-slate-300 rounded-2xl p-3.5 bg-slate-50">
+              <label for="kyc-nid-file" class="block text-xs font-bold text-slate-800 mb-1">1. National ID Photo</label>
+              <input id="kyc-nid-file" type="file" accept="image/*" class="w-full text-[11px] text-slate-500" />
+              <img id="kyc-nid-preview" src="" alt="NID Preview" class="hidden mt-2.5 w-full h-28 object-cover rounded-xl border border-slate-200 bg-white" />
+            </div>
+
+            <div class="border border-dashed border-slate-300 rounded-2xl p-3.5 bg-slate-50">
+              <label for="kyc-tax-file" class="block text-xs font-bold text-slate-800 mb-1">2. Holding Tax / Allotment Slip</label>
+              <input id="kyc-tax-file" type="file" accept="image/*" class="w-full text-[11px] text-slate-500" />
+              <img id="kyc-tax-preview" src="" alt="Tax Slip Preview" class="hidden mt-2.5 w-full h-28 object-cover rounded-xl border border-slate-200 bg-white" />
+            </div>
+
+            <div class="border border-dashed border-slate-300 rounded-2xl p-3.5 bg-slate-50">
+              <label for="kyc-garage-file" class="block text-xs font-bold text-slate-800 mb-1">3. Garage Pillar Photo</label>
+              <input id="kyc-garage-file" type="file" accept="image/*" class="w-full text-[11px] text-slate-500" />
+              <img id="kyc-garage-preview" src="" alt="Garage Photo Preview" class="hidden mt-2.5 w-full h-28 object-cover rounded-xl border border-slate-200 bg-white" />
+            </div>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+              Submit KYC for Verification
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECTION B: Locked Feature Previews (Visible below KYC until Admin verifies the user) -->
+    <section id="host-locked-features-section" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold uppercase tracking-wide text-slate-700">Parking Spot Owner Features</h2>
+          <p class="text-xs text-slate-500">These tools will unlock automatically once your KYC verification is approved.</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          <span>Locked Until Verified</span>
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 opacity-70 select-none">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            </div>
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              <i data-lucide="lock" class="w-3 h-3"></i> Locked
+            </span>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800">Add &amp; Publish Garage Spots</h3>
+            <p class="text-xs text-slate-500 mt-1">Set hourly rates, car/bike slots, available hours, and pin your building GPS on the live map.</p>
+          </div>
+          <button type="button" disabled class="w-full py-2 px-3 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
+            + Add New Parking Spot
+          </button>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center">
+              <i data-lucide="toggle-right" class="w-4 h-4"></i>
+            </div>
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              <i data-lucide="lock" class="w-3 h-3"></i> Locked
+            </span>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800">Control Slot Availability</h3>
+            <p class="text-xs text-slate-500 mt-1">Pause or activate your garage bays anytime with a single tap whenever your family needs the space.</p>
+          </div>
+          <button type="button" disabled class="w-full py-2 px-3 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
+            Manage Listed Spots
+          </button>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              <i data-lucide="lock" class="w-3 h-3"></i> Locked
+            </span>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800">Bookings &amp; Monthly Earnings</h3>
+            <p class="text-xs text-slate-500 mt-1">View incoming Vehicle Owner plates, booking schedules, and real-time earnings summaries.</p>
+          </div>
+          <button type="button" disabled class="w-full py-2 px-3 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">
+            View Earnings &amp; Passes
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION C: Full Verified Host Workspace (Unlocked ONLY after Admin approval) -->
+    <div id="host-verified-workspace" class="hidden space-y-6">
+      <!-- 3 Live Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Active Spots</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="car" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="stat-host-active-spots" class="text-3xl font-extrabold text-slate-900 mt-2">2</div>
+          <p class="text-[11px] text-slate-500 mt-1">Live on Dhaka Explore Map</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Bookings</span>
+            <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="calendar-check" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="stat-host-total-bookings" class="text-3xl font-extrabold text-slate-900 mt-2">2</div>
+          <p class="text-[11px] text-slate-500 mt-1">Confirmed Vehicle Owner passes</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Earnings (৳)</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+          </div>
+          <div id="stat-host-total-earnings" class="text-3xl font-extrabold text-emerald-700 mt-2">৳280</div>
+          <p class="text-[11px] text-slate-500 mt-1">Updates live on every booking</p>
+        </div>
+      </div>
+
+      <!-- Sub-Tabs -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-host-tab="spots" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm cursor-pointer">
+          My Listed Spots & Bookings
+        </button>
+        <button type="button" data-host-tab="add" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-white border border-slate-200 cursor-pointer">
+          + Add New Parking Spot
+        </button>
+        <button type="button" data-host-tab="kyc" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 bg-white border border-slate-200 cursor-pointer">
+          Verification Status
+        </button>
+      </div>
+
+      <!-- Panel A: My Spots & Incoming Bookings -->
+      <section id="host-panel-spots" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Your Residential Garage Spots</h3>
+          <div id="host-spots-list" class="space-y-3"></div>
+        </div>
+        <div class="lg:col-span-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-800 uppercase tracking-wide">Recent Incoming Bookings</h3>
+          <div id="host-bookings-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- Panel B: Add New Parking Spot -->
+      <section id="host-panel-add" class="hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div class="mb-4">
+          <h3 class="text-lg font-extrabold text-slate-900">List a New Residential Parking Spot</h3>
+          <p class="text-xs text-slate-500">Publish an unused garage bay and drop a live pin on the Vehicle Owner map.</p>
+        </div>
+
+        <form id="add-spot-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="spot-title" class="block text-xs font-bold text-slate-700 mb-1">Building / Residence Name</label>
+            <input id="spot-title" type="text" required placeholder="e.g., Shantinagar Green Heights" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="spot-area" class="block text-xs font-bold text-slate-700 mb-1">Dhaka Area</label>
+            <select id="spot-area" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Dhanmondi">Dhanmondi</option>
+              <option value="Banani">Banani</option>
+              <option value="Mirpur">Mirpur</option>
+              <option value="Uttara">Uttara</option>
+              <option value="Motijheel">Motijheel</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="spot-address" class="block text-xs font-bold text-slate-700 mb-1">Full Street Address</label>
+            <input id="spot-address" type="text" required placeholder="e.g., House 18, Road 6, Dhanmondi, Dhaka" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="spot-flat-bay" class="block text-xs font-bold text-slate-700 mb-1">Flat & Garage Bay No.</label>
+            <input id="spot-flat-bay" type="text" required placeholder="e.g., Flat 5A • Pillar Bay C4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="spot-vehicle-type" class="block text-xs font-bold text-slate-700 mb-1">Vehicle Type</label>
+            <select id="spot-vehicle-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="CAR">Car (4-Wheeler)</option>
+              <option value="BIKE">Motorcycle (2-Wheeler)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="spot-rate" class="block text-xs font-bold text-slate-700 mb-1">Hourly Rate (৳ BDT)</label>
+            <input id="spot-rate" type="number" min="10" max="500" value="50" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="spot-from" class="block text-xs font-bold text-slate-700 mb-1">Available From</label>
+            <input id="spot-from" type="time" value="08:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="spot-until" class="block text-xs font-bold text-slate-700 mb-1">Available Until</label>
+            <input id="spot-until" type="time" value="22:00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <!-- 1-Click GPS Capture -->
+          <div class="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-800">Building GPS Coordinates</div>
+                <div class="text-[11px] text-slate-500">Click once to capture lat/lng from your browser or area preset.</div>
+              </div>
+              <button type="button" id="btn-capture-gps" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                <span>1-Click Capture GPS</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="spot-lat" class="block text-[11px] font-bold text-slate-500 mb-1">Latitude</label>
+                <input id="spot-lat" type="text" required placeholder="23.7465" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono-plate text-xs" />
+              </div>
+              <div>
+                <label for="spot-lng" class="block text-[11px] font-bold text-slate-500 mb-1">Longitude</label>
+                <input id="spot-lng" type="text" required placeholder="90.3760" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-mono-plate text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Security Amenities -->
+          <div class="sm:col-span-2 flex flex-wrap items-center gap-5 pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="spot-cctv" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+              <span>CCTV Coverage</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="spot-guard" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+              <span>24/7 Security Guard</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+              <input id="spot-covered" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+              <span>Covered Garage</span>
+            </label>
+          </div>
+
+          <div class="sm:col-span-2 pt-2">
+            <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer">
+              Publish Parking Spot Live
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- VIEW 2 PAGE: Vehicle Owner My Bookings Page -->
+  <main id="view-my-bookings" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+    <!-- Top Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">My Bookings</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">View all your residential parking reservations, open Digital Gate Passes, or cancel upcoming bookings.</p>
+      </div>
+      <button type="button" data-nav-action="explore-home" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer shrink-0">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Find More Parking</span>
+      </button>
+    </div>
+
+    <!-- 3 Live Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Active Bookings</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="ticket" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-active-bookings" class="text-3xl font-extrabold text-emerald-700 mt-2">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Confirmed passes ready at gate</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Bookings</span>
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-total-bookings" class="text-3xl font-extrabold text-slate-900 mt-2">0</div>
+        <p class="text-[11px] text-slate-500 mt-1">All reservations on your account</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Spent (৳)</span>
+          <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-driver-total-spent" class="text-3xl font-extrabold text-slate-900 mt-2">৳0</div>
+        <p class="text-[11px] text-slate-500 mt-1">Confirmed parking payments</p>
+      </div>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" data-driver-booking-filter="ALL" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">
+        All Bookings
+      </button>
+      <button type="button" data-driver-booking-filter="CONFIRMED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Confirmed
+      </button>
+      <button type="button" data-driver-booking-filter="CANCELLED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Cancelled
+      </button>
+    </div>
+
+    <!-- Bookings List -->
+    <div id="my-bookings-list" class="space-y-3"></div>
+  </main>
+
+  <!-- VIEW 5: Admin Portal -->
+  <main id="view-admin" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Admin Portal — KYC & Trust Verification</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">Review residential flat ownership documents before allowing Parking Spot Owners to publish spots.</p>
+    </div>
+
+    <!-- 3 Live Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Pending KYC Requests</span>
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="file-clock" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-admin-pending" class="text-3xl font-extrabold text-amber-600 mt-2">2</div>
+        <p class="text-[11px] text-slate-500 mt-1">Awaiting 3-point document check</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Verified Spot Owners</span>
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-admin-verified" class="text-3xl font-extrabold text-emerald-700 mt-2">11</div>
+        <p class="text-[11px] text-slate-500 mt-1">Approved residential flat owners</p>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Total Active Listings</span>
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i data-lucide="map-pinned" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div id="stat-admin-listings" class="text-3xl font-extrabold text-slate-900 mt-2">12</div>
+        <p class="text-[11px] text-slate-500 mt-1">Across Dhanmondi, Banani, Mirpur & more</p>
+      </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" data-admin-filter="PENDING" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer">
+        Pending (<span id="admin-pending-pill">2</span>)
+      </button>
+      <button type="button" data-admin-filter="APPROVED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Approved
+      </button>
+      <button type="button" data-admin-filter="REJECTED" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        Rejected
+      </button>
+      <button type="button" data-admin-filter="ALL" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer">
+        All Requests
+      </button>
+    </div>
+
+    <!-- KYC Queue -->
+    <div id="admin-kyc-list" class="space-y-4"></div>
+  </main>
+
+  <!-- Global Full-Width Footer -->
+  <footer class="mt-auto w-full bg-slate-900 text-slate-300 border-t border-slate-800 no-print">
+    <div class="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-12 py-10">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        <!-- Column 1: Brand & Mission -->
+        <div class="md:col-span-5 space-y-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-inner shrink-0">
+              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M9.5 14.5v-5h3a2 2 0 0 1 0 4h-3" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-base font-extrabold text-white leading-none">Nirapod Parking</div>
+              <div class="text-xs text-emerald-400 font-semibold mt-0.5">nirapodparking.com</div>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-md">
+            Find safe, verified residential garage parking across Dhaka — or earn steady monthly income by sharing your unused apartment parking bay.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Dhaka City</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Verified Garages</span>
+          </div>
+        </div>
+
+        <!-- Column 2: Platform Roles & Quick Navigation -->
+        <div class="md:col-span-3 space-y-2.5">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Platform Views</h4>
+          <ul class="space-y-2 text-xs sm:text-sm">
+            <li>
+              <button type="button" data-footer-role="vehicle_owner" class="text-slate-300 hover:text-emerald-400 transition cursor-pointer text-left">
+                Vehicle Owner (Explore &amp; Map)
+              </button>
+            </li>
+            <li>
+              <button type="button" data-footer-role="spot_owner" class="text-slate-300 hover:text-emerald-400 transition cursor-pointer text-left">
+                Parking Spot Owner (Host Dashboard)
+              </button>
+            </li>
+            <li>
+              <button type="button" data-footer-role="admin" class="text-slate-300 hover:text-emerald-400 transition cursor-pointer text-left">
+                Admin (3-Point KYC Portal)
+              </button>
+            </li>
+            <li class="text-slate-400 text-xs pt-0.5">
+              Security Guard (Visual Plate Verification)
+            </li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Developer & Academic Info -->
+        <div class="md:col-span-4">
+          <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 sm:p-5 space-y-2.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Developed By</div>
+            <div>
+              <div class="text-base font-extrabold text-white">S M Nahid Hasan</div>
+              <div class="text-xs text-slate-300 mt-0.5">Dept. of Computer Science &amp; Engineering (CSE)</div>
+              <div class="text-xs text-slate-400">Daffodil International University (DIU)</div>
+              <div class="text-[11px] text-emerald-300 font-semibold mt-1">CSE499 &bull; Final Year Design Project (FYDP)</div>
+            </div>
+            <div class="pt-2 border-t border-slate-700/80 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+              <a href="https://smnahidhasan.com" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-slate-300 hover:text-emerald-400 transition">
+                <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>smnahidhasan.com</span>
+              </a>
+              <a href="mailto:smnahid.hsn@gmail.com" class="inline-flex items-center gap-1.5 text-slate-300 hover:text-emerald-400 transition">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>smnahid.hsn@gmail.com</span>
+              </a>
+              <a href="https://github.com/DevNahidHasan" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-slate-300 hover:text-emerald-400 transition">
+                <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+                </svg>
+                <span>github.com/DevNahidHasan</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Copyright Bar -->
+      <div class="mt-8 pt-5 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <span>&copy; 2026 Nirapod Parking &bull; nirapodparking.com</span>
+        <span>Designed &amp; Developed by <a href="https://smnahidhasan.com" target="_blank" rel="noopener noreferrer" class="font-bold text-slate-200 hover:text-emerald-400 transition">S M Nahid Hasan</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- VIEW 2 MODAL: Smart Booking & Double-Booking Overlap Check -->
+  <div id="booking-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold">Reserve Parking Spot</h2>
+          <p class="text-[11px] text-slate-300">Instant slot reservation & overlap check</p>
+        </div>
+        <button type="button" id="btn-booking-close" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="booking-form" class="p-5 space-y-4">
+        <div id="booking-spot-summary" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5"></div>
+
+        <!-- Existing Confirmed Reservations -->
+        <div id="booking-existing-slots" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="booking-plate" class="block text-xs font-bold text-slate-700 mb-1">Vehicle License Plate</label>
+            <input id="booking-plate" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono-plate text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="booking-date" class="block text-xs font-bold text-slate-700 mb-1">Date</label>
+            <input id="booking-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="booking-duration" class="block text-xs font-bold text-slate-700 mb-1">Booking Plan</label>
+          <select id="booking-duration" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="Hourly">Hourly Reservation</option>
+            <option value="Full Day">Full Day (08:00 – 20:00)</option>
+            <option value="Overnight">Overnight Safe Garage</option>
+            <option value="Monthly">Monthly Subscription</option>
+          </select>
+        </div>
+
+        <div id="booking-time-row" class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="booking-start" class="block text-xs font-bold text-slate-700 mb-1">Start Time</label>
+            <select id="booking-start" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold">
+              <option value="08:00">08:00 AM</option>
+              <option value="09:00">09:00 AM</option>
+              <option value="10:00">10:00 AM</option>
+              <option value="11:00">11:00 AM</option>
+              <option value="12:00">12:00 PM</option>
+              <option value="13:00">01:00 PM</option>
+              <option value="14:00">02:00 PM</option>
+              <option value="15:00">03:00 PM</option>
+              <option value="16:00">04:00 PM</option>
+              <option value="17:00">05:00 PM</option>
+              <option value="18:00">06:00 PM</option>
+              <option value="19:00">07:00 PM</option>
+              <option value="20:00">08:00 PM</option>
+            </select>
+          </div>
+          <div>
+            <label for="booking-end" class="block text-xs font-bold text-slate-700 mb-1">End Time</label>
+            <select id="booking-end" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold">
+              <option value="09:00">09:00 AM</option>
+              <option value="10:00">10:00 AM</option>
+              <option value="11:00">11:00 AM</option>
+              <option value="12:00">12:00 PM</option>
+              <option value="13:00">01:00 PM</option>
+              <option value="14:00">02:00 PM</option>
+              <option value="15:00">03:00 PM</option>
+              <option value="16:00">04:00 PM</option>
+              <option value="17:00">05:00 PM</option>
+              <option value="18:00">06:00 PM</option>
+              <option value="19:00">07:00 PM</option>
+              <option value="20:00">08:00 PM</option>
+              <option value="21:00">09:00 PM</option>
+              <option value="22:00">10:00 PM</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Overlap Prevention Alert -->
+        <div id="booking-overlap-alert" class="hidden bg-rose-50 border border-rose-300 text-rose-800 rounded-xl p-3 flex items-start gap-2.5">
+          <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+          <div id="booking-overlap-text" class="text-xs font-bold">Slot Overlap Prevented!</div>
+        </div>
+
+        <!-- Fare Total -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase text-emerald-700">Estimated Fare</div>
+            <div id="booking-fare-breakdown" class="text-xs font-semibold text-slate-600">2 hrs × ৳50/hr</div>
+          </div>
+          <div id="booking-total-amount" class="text-2xl font-extrabold text-emerald-700">৳100</div>
+        </div>
+
+        <button type="submit" id="btn-confirm-booking" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition cursor-pointer">
+          Confirm & Pay (bKash / Wallet)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- VIEW 3 MODAL: Digital Parking Pass (Security Guard Friendly) -->
+  <div id="pass-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="max-w-md w-full my-auto space-y-2.5">
+      <div class="flex items-center justify-between no-print">
+        <button type="button" id="btn-pass-back-bookings" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs font-bold shadow-md transition cursor-pointer">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Back to My Bookings</span>
+        </button>
+      </div>
+
+      <!-- Multi-pass switcher -->
+      <div id="pass-selector" class="hidden bg-white rounded-2xl p-2.5 flex flex-wrap items-center gap-1.5 shadow-lg no-print"></div>
+
+      <!-- Printable Ticket -->
+      <div id="printable-pass" class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-900 to-emerald-900 text-white px-5 py-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Nirapod Parking • Confirmed Pass</div>
+            <div id="pass-booking-id" class="font-mono-plate text-base font-extrabold mt-0.5">NP-2026-1045</div>
+          </div>
+          <button type="button" id="btn-pass-close" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer no-print">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <!-- High-Contrast Plate Banner for Building Security Guard -->
+          <div class="text-center">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+              Security Guard (Darwan) Gate Verification Plate
+            </div>
+            <div class="np-bd-plate rounded-2xl py-3.5 px-4">
+              <div id="pass-plate" class="font-mono-plate text-xl sm:text-2xl font-extrabold text-slate-900 tracking-wide">
+                DHAKA METRO-GA 12-3456
+              </div>
+            </div>
+            <p class="text-[11px] text-emerald-700 font-semibold mt-2">
+              Show this screen at the building gate — 3-second visual plate match (no guard app required).
+            </p>
+          </div>
+
+          <div class="border-t border-dashed border-slate-200 pt-3.5 space-y-2.5 text-xs">
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500 font-medium">Building</span>
+              <span id="pass-spot-title" class="font-extrabold text-slate-900 text-right">Green Heritage Residence</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500 font-medium">Flat / Bay</span>
+              <span id="pass-flat-bay" class="font-bold text-emerald-700 text-right">Flat 4A • Bay A3</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500 font-medium">Address</span>
+              <span id="pass-address" class="font-semibold text-slate-700 text-right">House 24, Road 4, Dhanmondi</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500 font-medium">Schedule</span>
+              <span id="pass-datetime" class="font-bold text-slate-900 text-right">Today • 14:00 – 16:00</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500 font-medium">Spot Owner</span>
+              <span id="pass-host-phone" class="font-semibold text-slate-700 text-right">Tanvir Ahmed (+880 1711-234567)</span>
+            </div>
+          </div>
+
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between">
+            <span id="pass-payment-badge" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+              Paid via bKash
+            </span>
+            <span id="pass-total" class="text-lg font-extrabold text-emerald-700">৳100</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1 no-print">
+            <button type="button" id="btn-download-pass" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Download Pass</span>
+            </button>
+            <button type="button" id="btn-print-pass" class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+              <span>Print Pass</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authentication Modal (Sign In & Sign Up) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold">Welcome to Nirapod Parking</h3>
+            <p class="text-[11px] text-slate-300">Safe residential parking across Dhaka</p>
+          </div>
+        </div>
+        <button type="button" id="btn-auth-close" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Optional Context Banner (e.g., when a guest clicked Book Now) -->
+      <div id="auth-context-notice" class="hidden mx-5 mt-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
+
+      <!-- Auth Tabs -->
+      <div class="px-5 pt-4">
+        <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <button type="button" id="auth-tab-login" class="py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-sm cursor-pointer">
+            Sign In
+          </button>
+          <button type="button" id="auth-tab-signup" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+            Sign Up
+          </button>
+        </div>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="login-form" class="p-5 space-y-3.5">
+        <div>
+          <label for="login-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+          <input id="login-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter your password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3 py-2 text-xs font-bold"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition cursor-pointer">
+          Sign In
+        </button>
+
+        <p class="text-[11px] text-slate-500 text-center">
+          New to Nirapod Parking? <button type="button" id="btn-switch-to-signup" class="text-emerald-700 font-bold hover:underline cursor-pointer">Create a free account</button>
+        </p>
+      </form>
+
+      <!-- Sign Up Form (Always creates Vehicle Owner account first) -->
+      <form id="signup-form" class="hidden p-5 space-y-3">
+        <div>
+          <label for="signup-name" class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+          <input id="signup-name" type="text" required placeholder="e.g., Karim Uddin" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="signup-email" class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+            <input id="signup-email" type="email" required placeholder="karim@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="signup-phone" class="block text-xs font-bold text-slate-700 mb-1">Mobile Number</label>
+            <input id="signup-phone" type="text" required placeholder="+880 17XX-XXXXXX" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="signup-plate" class="block text-xs font-bold text-slate-700 mb-1">Vehicle License Plate (Car or Bike)</label>
+          <input id="signup-plate" type="text" required placeholder="e.g., DHAKA METRO-GA 12-3456" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 font-mono-plate text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="signup-password" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+            <input id="signup-password" type="password" required minlength="6" placeholder="Min 6 chars" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="signup-confirm-password" class="block text-xs font-bold text-slate-700 mb-1">Confirm Password</label>
+            <input id="signup-confirm-password" type="password" required minlength="6" placeholder="Re-type password" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900">
+          Your account starts ready to book parking as a <strong>Vehicle Owner</strong>. You can also list your own flat's garage anytime after quick verification.
+        </div>
+
+        <div id="signup-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 rounded-xl px-3 py-2 text-xs font-bold"></div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition cursor-pointer">
+          Create Free Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- My Account & Role Switcher Modal -->
+  <div id="keycloak-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="user-circle" class="w-5 h-5 text-emerald-400"></i>
+          <div>
+            <h3 class="text-sm font-extrabold">My Account</h3>
+            <p class="text-[11px] text-slate-300">Switch between parking &amp; hosting</p>
+          </div>
+        </div>
+        <button type="button" id="btn-keycloak-close" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Signed in as:</span>
+            <strong id="kc-user-name" class="text-slate-900">User Name</strong>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Email:</span>
+            <span id="kc-user-email" class="font-mono-plate text-slate-700">user@nirapodparking.com</span>
+          </div>
+          <div id="kc-user-plate-row" class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Vehicle Plate:</span>
+            <span id="kc-user-plate" class="font-mono-plate font-bold text-slate-800">DHAKA METRO-GA 12-3456</span>
+          </div>
+        </div>
+
+        <!-- Role Cards (Dynamic per accountType) -->
+        <div class="space-y-2.5">
+          <button type="button" data-keycloak-role="vehicle_owner" class="w-full p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 text-left transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900">🚗 Vehicle Owner</span>
+              <span data-keycloak-active-badge="vehicle_owner" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Active</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">Search nearby garage spots, book slots, and view Digital Parking Passes.</p>
+          </button>
+
+          <button type="button" data-keycloak-role="spot_owner" class="w-full p-3.5 rounded-2xl border border-slate-200 bg-white hover:border-emerald-300 text-left transition cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900">🏠 Parking Spot Owner</span>
+              <span id="kc-host-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Apply KYC</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">Manage residential garage listings, track earnings, or verify your flat.</p>
+          </button>
+
+          <div id="kc-admin-card" class="hidden w-full p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/70 text-left">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-900">⚙️ Admin Portal</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Active</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-1">Verify NID, allotment slips, and garage photos for new hosts.</p>
+          </div>
+        </div>
+
+        <button type="button" id="btn-sign-out" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin KYC Document Preview Lightbox -->
+  <div id="doc-lightbox" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="lightbox-title" class="text-sm font-extrabold text-slate-900">Document Preview</h3>
+        <button type="button" id="btn-lightbox-close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <img id="lightbox-img" src="" alt="KYC Document" class="w-full rounded-xl border border-slate-200 bg-slate-50" />
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 no-print"></div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="./js/data.js?v=4"></script>
+  <script src="./js/map.js?v=4"></script>
+  <script src="./js/app.js?v=10"></script>
+</body>
+</html>
